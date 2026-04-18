@@ -1,9 +1,0 @@
-{
-  "name": "dwtgh",
-  "scripts": {
-    "start": "php -S 0.0.0.0:$PORT"
-  },
-  "engines": {
-    "node": "20.x"
-  }
-}
