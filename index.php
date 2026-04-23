@@ -484,6 +484,102 @@
             background: radial-gradient(circle, #12121f 0%, #1a1a2e 100%);
         }
 
+        /* TRASH FILE GAME STYLES */
+        .trash-game-screen {
+            background: radial-gradient(circle, #1e1b36 0%, #272044 100%);
+        }
+
+        .trash-game-area {
+            height: calc(100vh - 85px);
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+            gap: 2rem;
+        }
+
+        .file-container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 1.5rem;
+            align-content: start;
+            padding: 2rem;
+            border: 2px dashed rgba(255,255,255,0.2);
+            border-radius: 12px;
+        }
+
+        .trash-file {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            padding: 1rem;
+            cursor: grab;
+            text-align: center;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .trash-file:hover {
+            transform: scale(1.05);
+            border-color: rgba(255,255,255,0.5);
+            background: rgba(255,255,255,0.15);
+        }
+
+        .trash-file.dragging {
+            opacity: 0.5;
+            transform: scale(1.1);
+        }
+
+        .file-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .file-name {
+            color: white;
+            font-size: 0.8rem;
+            word-break: break-all;
+        }
+
+        .trash-bin {
+            width: 200px;
+            height: 150px;
+            margin: 0 auto;
+            background: rgba(255, 80, 80, 0.2);
+            border: 3px dashed #ff5252;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: #ff5252;
+            font-weight: bold;
+            transition: all 0.2s ease;
+        }
+
+        .trash-bin.drag-over {
+            background: rgba(255, 80, 80, 0.4);
+            transform: scale(1.1);
+        }
+
+        .delete-trash-btn {
+            margin: 0 auto;
+            padding: 1rem 2.5rem;
+            background: linear-gradient(135deg, #ff5252, #c62828);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .delete-trash-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 82, 82, 0.5);
+        }
+
         .sort-game-area {
             height: calc(100vh - 85px);
             display: flex;
@@ -690,6 +786,23 @@
         <div id="emailContainer" class="email-container"></div>
     </div>
 
+    <!-- Trash File Sorting Game Screen -->
+    <div id="trashGameScreen" class="trash-game-screen screen">
+        <div class="game-header">
+            <div class="game-info">
+                <span>Drag UNKNOWN files to trash only</span>
+            </div>
+            <button id="trashBackBtn" class="back-btn">BACK TO MENU</button>
+        </div>
+        <div class="trash-game-area">
+            <div id="fileContainer" class="file-container"></div>
+            <div id="trashBin" class="trash-bin">
+                🗑️ TRASH
+            </div>
+            <button id="deleteTrashBtn" class="delete-trash-btn">✅ DELETE SELECTED FILES</button>
+        </div>
+    </div>
+
     <!-- You Lose Screen -->
     <div id="loseScreen" class="screen">
         <div style="text-align: center; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 100;">
@@ -732,6 +845,43 @@
         const popupBackBtn = document.getElementById('popupBackBtn');
         let lastActiveGame = null;
 
+        // Game sequence randomizer
+        let currentGameOrder = [];
+        let currentGameIndex = 0;
+        
+        // Fisher-Yates shuffle algorithm
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+        
+        function initializeRandomGameSequence() {
+            currentGameOrder = shuffleArray(['virus', 'sort', 'popup', 'email', 'trash']);
+            currentGameIndex = 0;
+            console.log('Random game sequence generated:', currentGameOrder);
+        }
+        
+        function startNextGameInSequence() {
+            currentGameIndex++;
+            if (currentGameIndex < currentGameOrder.length) {
+                const nextGame = currentGameOrder[currentGameIndex];
+                setTimeout(() => {
+                    switch(nextGame) {
+                        case 'virus': showVirusGame(); break;
+                        case 'sort': showSortGame(); break;
+                        case 'popup': showPopupGame(); break;
+                        case 'email': showEmailGame(); break;
+                        case 'trash': showTrashGame(); break;
+                    }
+                }, 500);
+            } else {
+                setTimeout(showMainMenu, 1000);
+            }
+        }
+
         // Game state
         const totalViruses = 15;
         let activeViruses = 0;
@@ -745,6 +895,7 @@
             sortGameScreen.classList.remove('active');
             popupGameScreen.classList.remove('active');
             emailGameScreen.classList.remove('active');
+            trashGameScreen.classList.remove('active');
             loseScreen.classList.remove('active');
             mainMenu.classList.add('active');
             gameActive = false;
@@ -846,7 +997,7 @@
                 // Wait for all viruses to be destroyed then proceed to next level
                 setTimeout(() => {
                     clearInterval(gameTimer);
-                    setTimeout(showSortGame, 500);
+                    startNextGameInSequence();
                 }, (allViruses.length * 50) + 500);
             });
             
@@ -948,6 +1099,10 @@
             sortGameScreen.classList.remove('active');
             popupGameScreen.classList.remove('active');
             emailGameScreen.classList.remove('active');
+            trashGameScreen.classList.remove('active');
+            sortGameScreen.classList.remove('active');
+            popupGameScreen.classList.remove('active');
+            emailGameScreen.classList.remove('active');
             loseScreen.classList.add('active');
             gameActive = false;
             clearInterval(gameTimer);
@@ -969,7 +1124,7 @@
             } else {
                 // Correct answers - proceed to popup game
                 sortGameScreen.classList.remove('active');
-                setTimeout(showPopupGame, 700);
+                startNextGameInSequence();
             }
         }
 
@@ -994,7 +1149,18 @@
         }
 
         // Event Listeners
-        startGameBtn.addEventListener('click', showVirusGame);
+        startGameBtn.addEventListener('click', () => {
+            initializeRandomGameSequence();
+            const firstGame = currentGameOrder[0];
+            mainMenu.classList.remove('active');
+            switch(firstGame) {
+                case 'virus': showVirusGame(); break;
+                case 'sort': showSortGame(); break;
+                case 'popup': showPopupGame(); break;
+                case 'email': showEmailGame(); break;
+                case 'trash': showTrashGame(); break;
+            }
+        });
         backToMenuBtn.addEventListener('click', showMainMenu);
         sortBackBtn.addEventListener('click', showMainMenu);
         confirmSortBtn.addEventListener('click', checkSortAnswers);
@@ -1075,7 +1241,7 @@
                 if (popupActiveCount <= 0) {
                     clearInterval(gameTimer);
                     popupGameScreen.classList.remove('active');
-                    setTimeout(showEmailGame, 1000);
+                    startNextGameInSequence();
                 }
             });
 
@@ -1121,7 +1287,7 @@
             if (currentEmailIndex >= emailList.length) {
                 // All emails correctly classified - game complete
                 emailGameScreen.classList.remove('active');
-                setTimeout(showMainMenu, 500);
+                startNextGameInSequence();
                 return;
             }
             
@@ -1155,6 +1321,107 @@
             currentEmailIndex++;
             emailProgress.textContent = `${currentEmailIndex + 1}`;
             renderCurrentEmail();
+        }
+
+        // --------------------------
+        // TRASH FILE SORTING GAME
+        // --------------------------
+        const trashGameScreen = document.getElementById('trashGameScreen');
+        const trashBin = document.getElementById('trashBin');
+        const fileContainer = document.getElementById('fileContainer');
+        const deleteTrashBtn = document.getElementById('deleteTrashBtn');
+        const trashBackBtn = document.getElementById('trashBackBtn');
+        
+        let trashFiles = [];
+        let filesInTrash = [];
+        
+        function showTrashGame() {
+            mainMenu.classList.remove('active');
+            virusGameScreen.classList.remove('active');
+            sortGameScreen.classList.remove('active');
+            popupGameScreen.classList.remove('active');
+            emailGameScreen.classList.remove('active');
+            trashGameScreen.classList.add('active');
+            startTrashGame();
+        }
+        
+        function startTrashGame() {
+            gameActive = true;
+            fileContainer.innerHTML = '';
+            filesInTrash = [];
+            
+            trashFiles = [
+                { name: 'report_2026.pdf', important: true },
+                { name: 'win_free_money.exe', important: false },
+                { name: 'family_photos.zip', important: true },
+                { name: 'unknown_setup.msi', important: false },
+                { name: 'tax_documents.docx', important: true },
+                { name: 'virus_scan_results.txt', important: false },
+                { name: 'work_presentation.pptx', important: true },
+                { name: 'spam_attachment.bin', important: false },
+            ];
+            
+            // Shuffle files
+            trashFiles.sort(() => Math.random() - 0.5);
+            
+            trashFiles.forEach((file, index) => {
+                const fileEl = document.createElement('div');
+                fileEl.classList.add('trash-file');
+                fileEl.dataset.index = index;
+                fileEl.draggable = true;
+                fileEl.innerHTML = `<div class="file-icon">📄</div><div class="file-name">${file.name}</div>`;
+                
+                fileEl.addEventListener('dragstart', handleFileDragStart);
+                fileEl.addEventListener('dragend', handleFileDragEnd);
+                
+                fileContainer.appendChild(fileEl);
+            });
+            
+            trashBin.addEventListener('dragover', handleBinDragOver);
+            trashBin.addEventListener('drop', handleBinDrop);
+            deleteTrashBtn.addEventListener('click', checkTrashCompletion);
+        }
+        
+        function handleFileDragStart(e) {
+            e.target.classList.add('dragging');
+            e.dataTransfer.setData('text/plain', e.target.dataset.index);
+        }
+        
+        function handleFileDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+        
+        function handleBinDragOver(e) {
+            e.preventDefault();
+            trashBin.classList.add('drag-over');
+        }
+        
+        function handleBinDrop(e) {
+            e.preventDefault();
+            trashBin.classList.remove('drag-over');
+            const fileIndex = e.dataTransfer.getData('text/plain');
+            const fileEl = document.querySelector(`[data-index="${fileIndex}"]`);
+            
+            if (fileEl) {
+                fileEl.remove();
+                filesInTrash.push(trashFiles[fileIndex]);
+            }
+        }
+        
+        function checkTrashCompletion() {
+            if (!gameActive) return;
+            
+            const remainingFiles = document.querySelectorAll('.trash-file');
+            let hasImportantFileInTrash = filesInTrash.some(f => f.important);
+            let hasUnknownFileLeft = Array.from(remainingFiles).some(el => !trashFiles[el.dataset.index].important);
+            
+            if (hasImportantFileInTrash || hasUnknownFileLeft) {
+                lastActiveGame = 'trash';
+                showLoseScreen();
+            } else {
+                trashGameScreen.classList.remove('active');
+                startNextGameInSequence();
+            }
         }
 
         // Keyboard navigation
